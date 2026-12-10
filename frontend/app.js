@@ -77,7 +77,23 @@ const call = {
   playUntil: 0, // when the audio queued so far finishes playing (ms)
   lastActivity: 0, // last time anyone spoke or a tool ran (ms)
   hangup: null, // timer that ends the call once the goodbye has played
+  byeTimer: null, // backup hang-up when the receptionist says goodbye but never calls end_call
+  wakeLock: null, // keeps the phone screen on during the call
 };
+
+// ponytail: keyword match on the receptionist's words; misses goodbyes in languages not listed. end_call stays the main path.
+const GOODBYE = /\b(good ?bye|bye|take care|have a (great|good|nice|lovely|wonderful) (day|evening|one))\b|अलविदा|फिर मिलेंगे|మళ్ళీ కలుద్దాం|மீண்டும் சந்திப்போம்|ಮತ್ತೆ ಸಿಗೋಣ/i;
+
+// Phones suspend a web page (mic + connection) once the screen goes dark, so keep it lit during a call.
+async function keepScreenOn() {
+  try {
+    if (call.active && !call.wakeLock && document.visibilityState === "visible") {
+      call.wakeLock = await navigator.wakeLock?.request("screen");
+      call.wakeLock?.addEventListener("release", () => (call.wakeLock = null));
+    }
+  } catch {} // unsupported or refused (e.g. battery saver): the call still runs
+}
+document.addEventListener("visibilitychange", keepScreenOn); // the browser drops the lock whenever the tab is hidden
 
 // How long a base64 PCM16 chunk plays, without decoding it.
 function chunkMs(b64) {
@@ -612,6 +628,7 @@ function handleMessage(msg) {
     }
     case MultimodalLiveResponseType.INPUT_TRANSCRIPTION:
       call.lastActivity = Date.now();
+      if (msg.data.text?.trim()) clearTimeout(call.byeTimer); // the caller kept talking
       if (msg.data.finished) call.open.caller = null;
       else appendTranscript("caller", msg.data.text);
       break;
@@ -627,9 +644,15 @@ function handleMessage(msg) {
       call.playUntil = Date.now(); // the queue was just emptied
       closeBubbles();
       break;
-    case MultimodalLiveResponseType.TURN_COMPLETE:
+    case MultimodalLiveResponseType.TURN_COMPLETE: {
       closeBubbles();
+      const last = call.record?.transcript.at(-1);
+      if (last?.role === "assistant" && GOODBYE.test(last.text)) {
+        clearTimeout(call.byeTimer);
+        call.byeTimer = setTimeout(hangUpAfterGoodbye, 4000); // give the caller a moment to add something
+      }
       break;
+    }
   }
 }
 
@@ -713,6 +736,7 @@ async function startCall() {
       summary: null,
     };
     call.tick = setInterval(updateTimer, 500);
+    keepScreenOn();
     els.callBtn.textContent = "End call";
     els.callBtn.classList.add("end");
     els.callBtn.disabled = false;
@@ -752,6 +776,9 @@ function cleanup() {
   clearInterval(call.tick);
   clearInterval(call.hangup);
   call.hangup = null;
+  clearTimeout(call.byeTimer);
+  call.wakeLock?.release().catch(() => {});
+  call.wakeLock = null;
   clearTimeout(call.speakingTimer);
   stopMeter();
   call.streamer?.destroy();
