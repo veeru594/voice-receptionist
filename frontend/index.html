@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Receptionist demo</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%230e6b75'/><path d='M11 13a5 5 0 0 1 10 0v3' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="band">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path id="bizIcon" d=""/></svg>
+      <div>
+        <h1 id="bizName">AI Receptionist</h1>
+        <p class="sub"><span id="bizKind"></span><span id="openPill" class="open-state"></span></p>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="field">
+        <span>Business</span>
+        <select id="bizSelect"></select>
+      </label>
+      <label class="field">
+        <span>Language</span>
+        <select id="langSelect"></select>
+      </label>
+      <button id="qrBtn" class="ghost-btn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6z"/></svg>
+        QR code
+      </button>
+      <button id="settingsBtn" class="ghost-btn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        Settings
+      </button>
+    </div>
+  </header>
+
+  <section class="figures" aria-label="What the AI receptionist has done for this business">
+    <div><strong id="kpiCalls">0</strong><span>Calls answered</span></div>
+    <div><strong id="kpiBookings">0</strong><span>Bookings made <em id="kpiConversion"></em></span></div>
+    <div><strong id="kpiRevenue">₹0</strong><span>Revenue booked</span></div>
+    <div><strong id="kpiMinutes">0 min</strong><span title="Call time plus 2 minutes of admin per call">Staff time saved</span></div>
+    <div><strong id="kpiAfter">0</strong><span>After-hours calls caught</span></div>
+  </section>
+
+  <main class="layout">
+    <section class="phone-col" aria-labelledby="phone-title">
+      <div class="section-head">
+        <h2 id="phone-title">Phone line</h2>
+        <span class="muted">Answered day and night</span>
+      </div>
+      <div class="handset">
+      <div class="status" aria-live="polite">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Ready</span>
+      </div>
+      <p class="timer" id="timer">0:00</p>
+      <div class="wave" id="wave" aria-hidden="true"></div>
+      <p class="caption" id="caption" aria-hidden="true"></p>
+      <button id="callBtn" class="call-btn" type="button">Start call</button>
+      <ul class="tips" id="tips">
+        <li>Wear headphones, or the receptionist hears itself.</li>
+        <li>Try <span id="tryLines"></span></li>
+        <li>Calls stop after 5 minutes.</li>
+      </ul>
+      </div>
+    </section>
+
+    <section class="talk" aria-label="Conversation and call history">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabLive" aria-selected="true" aria-controls="livePane" type="button">Live call</button>
+        <button role="tab" id="tabHistory" aria-selected="false" aria-controls="historyPane" type="button">Call history <span id="historyCount" class="count">0</span></button>
+      </div>
+
+      <div id="livePane" role="tabpanel" aria-labelledby="tabLive" class="pane">
+        <div id="transcript" class="transcript" aria-live="polite">
+          <p class="empty" id="emptyNote">Press <strong>Start call</strong> and say what you need.<br>The receptionist will greet you first.</p>
+        </div>
+        <details class="behind">
+          <summary>What the assistant is doing behind the scenes</summary>
+          <ul id="toolLog" class="tool-log"></ul>
+        </details>
+      </div>
+
+      <div id="historyPane" role="tabpanel" aria-labelledby="tabHistory" class="pane" hidden>
+        <ul id="historyList" class="history"></ul>
+        <p class="empty" id="historyEmpty">Finished calls appear here with a summary and the full transcript.</p>
+        <button id="clearHistory" class="link-btn" type="button">Clear history and bookings for this business</button>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="book" aria-labelledby="book-title">
+        <div class="section-head">
+          <h2 id="book-title">This week</h2>
+          <span class="muted" id="capacityNote"></span>
+        </div>
+        <div class="grid-wrap">
+          <div id="bookGrid" class="diary"></div>
+        </div>
+        <p class="legend">
+          <span class="key"><span class="sw free"></span>Blank line = free</span>
+          <span class="key"><span class="sw seats"><i></i><i></i><i class="o"></i></span>Seats taken</span>
+          <span class="key"><span class="sw full"></span>Full</span>
+          <span class="key"><span class="sw mine"></span>Booked by the AI</span>
+        </p>
+      </section>
+
+      <section class="services" aria-labelledby="services-title">
+        <div class="section-head">
+          <h2 id="services-title">Price list</h2>
+          <span class="muted" id="serviceCount"></span>
+        </div>
+        <ul id="serviceList" class="price-list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p>Demo: the businesses are fictional and data stays in this browser. On Google's free tier, what is said may be used to improve its products, so use made-up names and numbers.</p>
+  </footer>
+
+  <!-- Owner settings -->
+  <dialog id="settingsDialog" class="sheet">
+    <form id="settingsForm" method="dialog">
+      <header class="sheet-head">
+        <h2>Business settings</h2>
+        <p class="muted">Changes apply from the next call. No code needed.</p>
+      </header>
+      <div class="sheet-body">
+        <div class="form-grid">
+          <label class="field wide"><span>Business name</span><input name="name" required></label>
+          <label class="field"><span>Type</span><input name="kind" required></label>
+          <label class="field"><span>Capacity per slot</span><input name="capacity" type="number" min="1" max="20" required></label>
+          <label class="field"><span>Receptionist voice</span><select name="voice"></select></label>
+          <label class="field"><span>Opens</span><input name="open" type="time" step="3600" required></label>
+          <label class="field"><span>Closes</span><input name="close" type="time" step="3600" required></label>
+          <label class="field"><span>Break from</span><input name="breakStart" type="time" step="3600"></label>
+          <label class="field"><span>Break until</span><input name="breakEnd" type="time" step="3600"></label>
+        </div>
+        <fieldset class="days">
+          <legend>Open days</legend>
+          <div id="dayChecks"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Services</legend>
+          <table class="svc-table">
+            <thead><tr><th>Name</th><th>Minutes</th><th>Price (₹)</th><th><span class="sr-only">Remove</span></th></tr></thead>
+            <tbody id="svcRows"></tbody>
+          </table>
+          <button id="addSvc" class="link-btn" type="button">+ Add service</button>
+        </fieldset>
+        <label class="field wide"><span>Location &amp; parking</span><textarea name="location" rows="2"></textarea></label>
+        <label class="field wide"><span>Payment</span><textarea name="payment" rows="2"></textarea></label>
+        <label class="field wide"><span>Policies</span><textarea name="policies" rows="2"></textarea></label>
+        <label class="field wide"><span>FAQs (one per line)</span><textarea name="faqs" rows="3"></textarea></label>
+        <label class="field wide"><span>Emergency / escalation</span><textarea name="emergency" rows="2"></textarea></label>
+      </div>
+      <footer class="sheet-foot">
+        <button id="resetSettings" class="link-btn" type="button">Reset to template</button>
+        <span class="spacer"></span>
+        <button value="cancel" formnovalidate class="ghost-btn" type="submit">Cancel</button>
+        <button value="save" class="primary-btn" type="submit">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Past call details -->
+  <dialog id="callDialog" class="sheet">
+    <form method="dialog">
+      <header class="sheet-head">
+        <h2 id="callDialogTitle">Call</h2>
+        <p class="muted" id="callDialogMeta"></p>
+      </header>
+      <div class="sheet-body" id="callDialogBody"></div>
+      <footer class="sheet-foot"><span class="spacer"></span><button class="primary-btn" type="submit">Close</button></footer>
+    </form>
+  </dialog>
+
+  <!-- Caller QR code -->
+  <dialog id="qrDialog" class="sheet">
+    <form method="dialog">
+      <header class="sheet-head">
+        <h2>QR code for callers</h2>
+        <p>Customers scan it, tap Call, and talk to the receptionist. No app and no dashboard.</p>
+      </header>
+      <div class="sheet-body qr-body">
+        <canvas id="qrCanvas" width="600" height="840" role="img" aria-label="Printable card with the caller QR code"></canvas>
+        <div class="qr-side">
+          <label class="field"><span>The receptionist speaks</span><select id="qrLang"></select></label>
+          <label class="field"><span>Link inside the code</span><input id="qrUrl" readonly></label>
+          <p class="qr-note" id="qrNote"></p>
+          <div class="qr-actions">
+            <button type="button" class="primary-btn" id="qrDownload">Download card</button>
+            <button type="button" class="ghost-btn" id="qrCopy">Copy link</button>
+            <a class="ghost-btn" id="qrOpen" target="_blank" rel="noopener">Open caller page</a>
+          </div>
+        </div>
+      </div>
+      <footer class="sheet-foot"><span class="spacer"></span><button class="ghost-btn" type="submit">Close</button></footer>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="geminilive.js"></script>
+  <script src="mediaUtils.js"></script>
+  <script src="businesses.js"></script>
+  <script src="receptionist.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

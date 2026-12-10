@@ -1,0 +1,27 @@
+# Render Blueprint for UAT. In Render: New > Blueprint, pick this repo.
+services:
+  - type: web
+    name: receptionist-uat
+    runtime: python
+    plan: starter # the free plan sleeps (slow first call) and has no disk
+    region: singapore # closest Render region to India
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /api/config
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: GEMINI_API_KEY
+        sync: false # Render asks for it; use a key with billing on (see README)
+      - key: OWNER_KEY
+        generateValue: true # random secret; copy it from Render's Environment tab
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_DIR
+        value: /var/data
+      - key: MAX_CALLS_PER_DAY
+        value: "200"
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
